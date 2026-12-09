@@ -53,7 +53,7 @@ export default function Home() {
           <img src={asset('tars-logo.svg')} alt="TARS Robotics" width={473} height={126}/>
         </div>
         <p className="publication-note">Conference on Robot Learning (CoRL) 2026</p>
-        <div className="paper-links"><a href={arxivUrl} target="_blank" rel="noreferrer"><FileText size={17}/> arXiv <ArrowUpRight size={14}/></a><a href="https://github.com/Hoshi-No-Ai/CAP" target="_blank" rel="noreferrer"><Code2 size={18}/> GitHub <span className="link-detail">Code coming soon</span><ArrowUpRight size={14}/></a><a href={youtube} target="_blank" rel="noreferrer" className="youtube-link"><Play size={17} fill="currentColor"/> YouTube <ArrowUpRight size={14}/></a></div>
+        <div className="paper-links"><a href={arxivUrl} target="_blank" rel="noreferrer"><FileText size={17}/> arXiv <ArrowUpRight size={14}/></a><a href="https://github.com/Hoshi-No-Ai/CAP/tree/main" target="_blank" rel="noreferrer"><Code2 size={18}/> Code <ArrowUpRight size={14}/></a><a href={youtube} target="_blank" rel="noreferrer" className="youtube-link"><Play size={17} fill="currentColor"/> YouTube <ArrowUpRight size={14}/></a></div>
       </section>
       <section className="hero-demo container" aria-label="Cover and uncover demonstration">
         <div className="hero-video-wrap"><video ref={hero} className="hero-video" src={asset('hero.mp4')} poster={asset('hero.jpg')} controls={heroStarted} tabIndex={heroStarted ? 0 : -1} muted playsInline loop preload="metadata" onTimeUpdate={e => setTime(e.currentTarget.currentTime)} aria-label="G1 climbs stairs with its camera covered, regains perception and crosses the gap"><track kind="captions" src={asset('hero.vtt')} srcLang="en" label="Experiment descriptions"/></video>

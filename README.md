@@ -6,13 +6,13 @@
 
 This branch contains the source code and media assets for the CAP project website. The website presents the CoRL 2026 paper, authors, real-world robot demonstrations, method, experimental results, and BibTeX citation.
 
-The research implementation is being prepared for release on the [`main`](https://github.com/Hoshi-No-Ai/CAP/tree/main) branch.
+The CAP training code and installation guide are available on the [`main`](https://github.com/Hoshi-No-Ai/CAP/tree/main) branch.
 
 ## Repository Organization
 
 | Branch | Purpose |
 | --- | --- |
-| `main` | Project overview and upcoming training and deployment code. |
+| `main` | Training code, installation guide, and playback instructions. |
 | `gh-pages` | Website source, media assets, and GitHub Pages deployment workflow. |
 
 ## Local Development
