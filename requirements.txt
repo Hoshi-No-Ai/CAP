@@ -1,0 +1,35 @@
+# Python 3.8. Install the CUDA 11.7 PyTorch wheels first; see docs/installation.md.
+# Isaac Gym Preview 4, the CUDA compiler and Eigen are installed separately.
+# This list covers training, playback and CPU-based ONNX export/validation.
+# pip resolves transitive dependencies; this is not a full environment lockfile.
+
+# PyTorch versions also accept the matching +cu117 wheels installed beforehand.
+torch==1.13.1
+torchvision==0.14.1
+numpy==1.23.5
+
+# World-model configuration
+ruamel.yaml==0.18.14
+ruamel.yaml.clib==0.2.8
+
+# Terrain and rendering
+scipy==1.10.1
+pydelatin==0.2.8
+pyfqmr==0.4.0
+trimesh==4.6.12
+opencv-python==4.11.0.86
+
+# Logging, images and Isaac Gym dependencies
+tensorboard==2.14.0
+tensorboard-data-server==0.7.2
+matplotlib==3.7.5
+pillow==10.4.0
+imageio==2.33.1
+pyyaml==6.0.2
+tqdm==4.67.1
+ninja==1.11.1.4
+
+# ONNX export and validation; CUDA remains enabled for PyTorch training.
+onnx==1.17.0
+onnxruntime==1.18.0
+protobuf==5.29.5

@@ -1,0 +1,30 @@
+CAP: Continuously Adaptive Perception-Blind Humanoid Locomotion via Learned Denoising
+Copyright (c) 2026 The CAP Authors
+
+CAP's original contributions are licensed under BSD-3-Clause (LICENSE).
+That grant does not replace third-party licenses or grant additional rights
+over upstream code, robot assets, or external simulator software.
+
+- legged_gym and rsl_rl: derived from ETH Zurich / NVIDIA projects.
+  Retain their BSD-3-Clause LICENSE files and source notices.
+- HIMLoco: the research codebase was originally derived from HIMLoco.
+  Its inherited root license is preserved verbatim in
+  LICENSES/HIMLoco-CC-BY-NC-SA-4.0.txt. Retained portions governed by that
+  license retain its attribution, noncommercial and share-alike terms.
+- World model: based on NM512's Dreamer implementation under MIT
+  (dreamer/LICENSE).
+- raytracing: based on ashawkey/raytracing. Retain raytracing/LICENSE,
+  raytracing/LICENSE_NVIDIA and source notices. The NVIDIA license contains
+  research/evaluation-only use limitations for covered code.
+- G1 model and meshes: Unitree Robotics. The included model is the modified
+  12-DoF description used by this implementation. Robot asset rights are
+  separate from the CAP code license.
+- Isaac Gym is an external dependency and is not bundled.
+
+Upstream references:
+https://github.com/leggedrobotics/legged_gym
+https://github.com/leggedrobotics/rsl_rl
+https://github.com/OpenRobotLab/HIMLoco
+https://github.com/NM512/dreamerv3-torch
+https://github.com/ashawkey/raytracing
+https://github.com/unitreerobotics/unitree_ros

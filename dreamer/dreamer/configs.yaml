@@ -1,0 +1,45 @@
+defaults:
+
+  device: 'cuda:0'
+  precision: 32
+
+  # Environment
+  task: 'g1_cap'
+  obs_history_length: 1
+
+  # Model
+  dyn_hidden: 512
+  dyn_deter: 512
+  dyn_stoch: 32
+  dyn_discrete: 32
+  dyn_rec_depth: 1
+  dyn_mean_act: 'none'
+  dyn_std_act: 'sigmoid2'
+  dyn_min_std: 0.1
+  grad_heads: ['decoder', 'reward']
+  units: 512 # = other heads except decoder, e.g., reward
+  act: 'SiLU'
+  norm: True
+  encoder:
+    {mlp_keys: '.*', cnn_keys: 'image', act: 'SiLU', norm: True, cnn_depth: 32, kernel_size: 4, minres: 4, mlp_layers: 5, mlp_units: 1024, symlog_inputs: True}
+  decoder:
+    {mlp_keys: '.*', cnn_keys: 'image', act: 'SiLU', norm: True, cnn_depth: 32, kernel_size: 4, minres: 4, mlp_layers: 5, mlp_units: 1024, cnn_sigmoid: False, image_dist: mse, vector_dist: symlog_mse, outscale: 1.0}
+  reward_head:
+    {layers: 2, dist: 'symlog_disc', loss_scale: 1.0, outscale: 1.0}
+  dyn_scale: 0.5
+  rep_scale: 0.1
+  kl_free: 1.0
+  weight_decay: 0.0
+  unimix_ratio: 0.01
+  harmony: True
+  embed_gate: False
+  initial: 'learned'
+
+  # Training
+  train_steps_per_iter: 10
+  batch_size: 16
+  batch_length: 48
+  sample_episode_length: 64
+  model_lr: 1e-4
+  opt_eps: 1e-8
+  grad_clip: 1000
