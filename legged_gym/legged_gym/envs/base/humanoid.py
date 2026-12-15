@@ -117,19 +117,7 @@ class Humanoid(LeggedRobot):
         self.projected_gravity[:] = quat_rotate_inverse(self.base_quat, self.gravity_vec)
         self.roll, self.pitch, self.yaw = euler_from_quaternion(self.base_quat)
 
-        self.camera_pos = self.rigid_body_states.view(self.num_envs, self.num_bodies, 13)[:, self.camera_indices, 0:3]
-        self.camera_quat = self.rigid_body_states.view(self.num_envs, self.num_bodies, 13)[:, self.camera_indices, 3:7]
-        self.camera_pos_fixed = self.camera_pos.clone()
-        self.camera_quat_fixed = self.camera_quat.clone()
-        self.camera_pos_target = self.camera_pos.clone()
-        self.camera_quat_target = self.camera_quat.clone()
-        # domain random for camera
-        if self.use_camera and self.depth_noise_generator is None:
-            self.camera_pos += self.camera_pos_offset
-            self.camera_quat = quat_mul(self.camera_quat_offset, self.camera_quat)
-        elif self.use_camera and self.depth_noise_generator is not None:
-            self.camera_pos += self.depth_noise_generator.camera_pos_offset
-            self.camera_quat = quat_mul(self.depth_noise_generator.camera_quat_offset, self.camera_quat)
+        self._update_camera_poses()
 
         self.feet_pos = self.rigid_body_states.view(self.num_envs, self.num_bodies, 13)[:, self.feet_indices, 0:3]
         self.feet_vel = self.rigid_body_states.view(self.num_envs, self.num_bodies, 13)[:, self.feet_indices, 7:10]
@@ -175,6 +163,21 @@ class Humanoid(LeggedRobot):
 
         return env_ids, termination_privileged_obs
 
+    def _update_camera_poses(self, apply_noise=True):
+        self.camera_pos = self.rigid_body_states.view(self.num_envs, self.num_bodies, 13)[:, self.camera_indices, 0:3]
+        self.camera_quat = self.rigid_body_states.view(self.num_envs, self.num_bodies, 13)[:, self.camera_indices, 3:7]
+        self.camera_pos_fixed = self.camera_pos.clone()
+        self.camera_quat_fixed = self.camera_quat.clone()
+        self.camera_pos_target = self.camera_pos.clone()
+        self.camera_quat_target = self.camera_quat.clone()
+        # domain random for camera
+        if apply_noise and self.use_camera and self.depth_noise_generator is None:
+            self.camera_pos += self.camera_pos_offset
+            self.camera_quat = quat_mul(self.camera_quat_offset, self.camera_quat)
+        elif apply_noise and self.use_camera and self.depth_noise_generator is not None:
+            self.camera_pos += self.depth_noise_generator.camera_pos_offset
+            self.camera_quat = quat_mul(self.depth_noise_generator.camera_quat_offset, self.camera_quat)
+
     def check_termination(self):
         """ Check if environments need to be reset
         """
@@ -182,10 +185,10 @@ class Humanoid(LeggedRobot):
         self.reset_buf = torch.any(torch.norm(self.contact_forces[:, self.termination_contact_indices, :], dim=-1) > 1., dim=1)
         if_not_crawl = self.env_class[:] != 12
         self.reset_buf &= if_not_crawl
-        roll_cutoff = torch.abs(self.roll) > 1.0
-        pitch_cutoff = torch.abs(self.pitch) > 1.0
+        roll_cutoff = torch.abs(self.roll) > self.cfg.env.termination_roll_threshold
+        pitch_cutoff = torch.abs(self.pitch) > self.cfg.env.termination_pitch_threshold
         # make the height cutoff reasonable and only apply it in specific parkour environments (e.g., gaps)
-        height_cutoff = self.root_states[:, 2] < 0.5
+        height_cutoff = self.root_states[:, 2] < self.cfg.env.termination_gap_base_z
         if_gap = self.env_class[:] == 5
         height_cutoff &= if_gap
 
@@ -326,15 +329,16 @@ class Humanoid(LeggedRobot):
 
     def render_depth_image(self, camera_pos, camera_quat, intrinsics, fix_camera_rotation=False, *, pixel_window=None):
         if fix_camera_rotation:
-            camera_quat_origin = torch.tensor([-0.6599, 0.6599, -0.2546, 0.2546], device=self.device).repeat(self.num_envs, 1)
-            camera_roll, camera_pitch, camera_yaw = euler_from_quaternion(camera_quat)
-            camera_roll_origin, camera_pitch_origin, camera_yaw_origin = euler_from_quaternion(camera_quat_origin)
-            camera_roll = camera_roll_origin
-            camera_pitch = camera_pitch_origin
-            camera_rpy = torch.stack([camera_roll, camera_pitch, camera_yaw], dim=-1)
-            camera_quat = euler_zyx_to_quaternion(camera_rpy)
+            camera_quat = self._stabilize_camera_quaternion(camera_quat)
         return super().render_depth_image(camera_pos, camera_quat, intrinsics, pixel_window=pixel_window)
 
+
+    def _stabilize_camera_quaternion(self, camera_quat):
+        camera_quat_origin = torch.tensor([-0.6599, 0.6599, -0.2546, 0.2546], device=self.device).repeat(self.num_envs, 1)
+        _, _, camera_yaw = euler_from_quaternion(camera_quat)
+        camera_roll, camera_pitch, _ = euler_from_quaternion(camera_quat_origin)
+        camera_rpy = torch.stack([camera_roll, camera_pitch, camera_yaw], dim=-1)
+        return euler_zyx_to_quaternion(camera_rpy)
 
     def update_depth_buffer_target_from_mesh(self):
         if not self.cfg.depth.use_camera_target or self.common_step_counter % self.cfg.depth.update_interval != 0:
@@ -666,12 +670,7 @@ class Humanoid(LeggedRobot):
         self.dof_vel = self.dof_state.view(self.num_envs, self.num_dof, 2)[..., 1]
         self.base_pos = self.root_states[:, 0:3]
         self.base_quat = self.root_states[:, 3:7]
-        self.camera_pos = self.rigid_body_states.view(self.num_envs, self.num_bodies, 13)[:, self.camera_indices, 0:3]
-        self.camera_quat = self.rigid_body_states.view(self.num_envs, self.num_bodies, 13)[:, self.camera_indices, 3:7]
-        self.camera_pos_fixed = self.camera_pos.clone()
-        self.camera_quat_fixed = self.camera_quat.clone()
-        self.camera_quat_target = self.camera_quat.clone()
-        self.camera_pos_target = self.camera_pos.clone()
+        self._update_camera_poses(apply_noise=False)
         self.feet_pos = self.rigid_body_states.view(self.num_envs, self.num_bodies, 13)[:, self.feet_indices, 0:3]
         self.feet_vel = self.rigid_body_states.view(self.num_envs, self.num_bodies, 13)[:, self.feet_indices, 7:10]
         self.left_foot_sample_points_pos = self.rigid_body_states.view(self.num_envs, self.num_bodies, 13)[:, self.left_foot_sample_points_indices, 0:3]
@@ -834,7 +833,9 @@ class Humanoid(LeggedRobot):
         self.num_bodies = len(self.body_names)
         self.num_dofs = len(self.dof_names)
         head_names = [s for s in self.body_names if self.cfg.asset.head_name in s]
-        feet_names = [s for s in self.body_names if self.cfg.asset.foot_name in s]
+        feet_names = getattr(self.cfg.asset, "foot_names", None)
+        if feet_names is None:
+            feet_names = [s for s in self.body_names if self.cfg.asset.foot_name in s]
         hip_roll_joint_names = [s for s in self.dof_names if self.cfg.asset.hip_roll_joint_name in s]
         hip_yaw_joint_names = [s for s in self.dof_names if self.cfg.asset.hip_yaw_joint_name in s]
         left_foot_sample_points_names = [s for s in self.body_names if self.cfg.asset.left_foot_sample_point_name in s]

@@ -96,8 +96,10 @@ class CAPOnPolicyRunner:
             **self.policy_cfg,
         ).to(self.device)
 
-        min_std = torch.tensor(self.cfg["min_normalized_std"], device=self.device)
-        min_std = min_std * torch.abs(self.env.dof_pos_limits[:, 1] - self.env.dof_pos_limits[:, 0])
+        min_std = None
+        if self.cfg["min_normalized_std"] is not None:
+            min_std = torch.tensor(self.cfg["min_normalized_std"], device=self.device)
+            min_std = min_std * torch.abs(self.env.dof_pos_limits[:, 1] - self.env.dof_pos_limits[:, 0])
         self.alg = CAPPPO(
             actor_critic, device=self.device, min_std=min_std,
             critic_lin_vel_slice=self.env.critic_lin_vel_slice, **self.alg_cfg,

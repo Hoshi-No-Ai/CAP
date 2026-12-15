@@ -140,6 +140,13 @@ class Terrain:
         height = random.uniform(self.cfg.rough_height[0], max_height)
         terrain_utils.random_uniform_terrain(terrain, min_height=-height, max_height=height, step=0.005, downsampled_scale=self.cfg.downsampled_scale)
 
+    def _terrain_size(self, limits, difficulty, default):
+        if limits is None:
+            return default
+        # Curriculum row i has difficulty i / num_rows. Reach the upper bound on the last row.
+        top = max(self.cfg.num_rows - 1, 1) / self.cfg.num_rows
+        return float(np.interp(difficulty, [0, top], limits))
+
     def make_terrain(self, choice, difficulty, i = 0, j = 0):
         terrain = terrain_utils.SubTerrain(   "terrain",
                                 width=self.length_per_env_pixels,
@@ -182,12 +189,16 @@ class Terrain:
             self.add_roughness(terrain, difficulty)
         elif choice < self.proportions[5]:
             idx = 5
-            parkour_gap_terrain(terrain, platform_len=1.0, num_gaps=4, gap_size=0.1 + 0.75 * difficulty, gap_depth=[0.5, 1.0], pad_height=0,
+            opening = getattr(self.cfg, "parkour_gap_opening_range", None)
+            gap_size = self._terrain_size(opening, difficulty, 0.1 + 0.75 * difficulty)
+            parkour_gap_terrain(terrain, platform_len=1.0, num_gaps=4, gap_size=gap_size,
+                                gap_depth=[0.5, 1.0], pad_height=0, gap_size_is_opening=opening is not None,
                                 x_range=[0.8, 1.4], half_valid_width=[1.2-0.6*difficulty, 1.6-0.8*difficulty], use_half_valid_width=True)
             self.add_roughness(terrain, difficulty)
         elif choice < self.proportions[7]:
             idx = 7
-            parkour_step_height = 0.1 + 0.35*difficulty
+            parkour_step_height = self._terrain_size(
+                getattr(self.cfg, "parkour_step_height_range", None), difficulty, 0.1 + 0.35*difficulty)
             if choice < self.proportions[6]:
                 idx = 6
                 parkour_step_height *= -1

@@ -19,6 +19,9 @@ over upstream code, robot assets, or external simulator software.
 - G1 model and meshes: Unitree Robotics. The included model is the modified
   12-DoF description used by this implementation. Robot asset rights are
   separate from the CAP code license.
+- Go2W model: adapted from Unitree Robotics' Go2W description with a
+  camera mount and primitive visuals. See the BSD-3-Clause license in
+  legged_gym/resources/robots/go2w_30_unitree/LICENSE.
 - Isaac Gym is an external dependency and is not bundled.
 
 Upstream references:
