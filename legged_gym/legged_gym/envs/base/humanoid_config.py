@@ -34,6 +34,9 @@ class HumanoidCfg(LeggedRobotCfg):
     class env(LeggedRobotCfg.env):
         num_envs = 4096
         if_use_obs_history = True # Overridden by the concrete G1 task.
+        termination_roll_threshold = 1.0
+        termination_pitch_threshold = 1.0
+        termination_gap_base_z = 0.5
         num_one_step_observations = 45
         num_observations = num_one_step_observations * 6
         num_actor_obs_steps = 1

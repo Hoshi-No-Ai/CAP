@@ -29,7 +29,8 @@ def load_environment_config():
     import inspect
     namespace = {'inspect': inspect}
     names = ['envs/base/base_config.py', 'envs/base/legged_robot_config.py',
-             'envs/base/humanoid_config.py', 'envs/g1/g1_cap_config.py']
+             'envs/base/humanoid_config.py', 'envs/g1/g1_cap_config.py',
+             'envs/go2w/go2w_cap_config.py']
     for name in names:
         tree = ast.parse((ROOT/'legged_gym/legged_gym'/name).read_text())
         tree.body = [n for n in tree.body if not isinstance(n, (ast.Import, ast.ImportFrom))]
@@ -384,12 +385,70 @@ class CAPTests(unittest.TestCase):
 
     def test_resource_closure(self):
         import xml.etree.ElementTree as ET
-        urdfs = list((ROOT / 'legged_gym/resources').rglob('*.urdf'))
-        self.assertEqual(len(urdfs), 1)
-        names = {e.attrib['filename'] for e in ET.parse(urdfs[0]).getroot().iter('mesh')}
-        self.assertEqual(len(names), 35)
-        for name in names:
-            self.assertTrue((urdfs[0].parent / name).is_file(), name)
+        namespace, g1 = load_environment_config()
+        for cfg, mesh_count in [(g1, 35), (namespace['Go2WCAPCfg'](), 0)]:
+            urdf = Path(cfg.asset.file.format(LEGGED_GYM_ROOT_DIR=ROOT / 'legged_gym'))
+            with self.subTest(urdf=urdf):
+                robot = ET.parse(urdf).getroot()
+                names = {e.attrib['filename'] for e in robot.iter('mesh')}
+                self.assertEqual(len(names), mesh_count)
+                for name in names:
+                    self.assertTrue((urdf.parent / name).is_file(), name)
+                joints = {j.get('name') for j in robot.findall('joint') if j.get('type') != 'fixed'}
+                self.assertEqual(joints, set(cfg.init_state.default_joint_angles))
+
+    def test_gap_opening_and_default_grid_behavior(self):
+        import numpy as np
+        utils = load_file('_cap_parkour', ROOT / 'legged_gym/legged_gym/utils/parkour_terrain_utils.py')
+        terrain = types.SimpleNamespace(width=200, length=40, horizontal_scale=0.05,
+                                        vertical_scale=0.005, height_field_raw=np.zeros((200, 40)))
+        # A gap of N grid cells between the top lips has N - 1 lowered vertices.
+        # The default G1 path keeps its original symmetric slice.
+        for width, opening, lowered in [(0.15, True, 2), (0.90, True, 17), (0.90, False, 18)]:
+            with self.subTest(width=width, opening=opening):
+                terrain.height_field_raw.fill(0)
+                utils.parkour_gap_terrain(terrain, num_gaps=1, gap_size=width,
+                                          gap_size_is_opening=opening, pad_height=0)
+                self.assertEqual(np.count_nonzero(terrain.height_field_raw[:, 20] < 0), lowered)
+
+    def test_go2w_control_and_observations(self):
+        namespace, g1 = load_environment_config()
+        cfg = namespace['Go2WCAPCfg']()
+        train = namespace['Go2WCAPCfgPPO']()
+        self.assertEqual(cfg.env.num_one_step_observations, 9 + 3 * cfg.env.num_actions)
+        self.assertEqual(cfg.env.num_one_step_privileged_obs,
+                         train.policy.priv_obs_dim + train.policy.height_dim)
+        self.assertIsNone(train.runner.min_normalized_std)
+        self.assertAlmostEqual(sum(cfg.terrain.terrain_proportions), 1.0)
+        self.assertEqual(cfg.terrain.terrain_dict['parkour_step_up'], 0.125)
+        self.assertEqual(g1.terrain.terrain_dict['parkour_step_up'], 0.05)
+
+        # Exercise the tensor operations on CPU without importing Isaac Gym.
+        path = ROOT / 'legged_gym/legged_gym/envs/go2w/go2w_cap.py'
+        tree = ast.parse(path.read_text())
+        methods = {'_compute_torques', '_zero_wheel_position_slots'}
+        tree.body = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name in methods]
+        ops = {'torch': torch}
+        exec(compile(tree, str(path), 'exec'), ops)
+        wheels = torch.tensor([3, 7, 11, 15])
+        legs = torch.tensor([i for i in range(16) if i not in wheels])
+        cfg.domain_rand.randomize_motor = False
+        state = types.SimpleNamespace(
+            cfg=cfg, wheel_indices=wheels, leg_indices=legs,
+            default_dof_pos=torch.zeros(1, 16), dof_pos=torch.zeros(2, 16),
+            dof_vel=torch.zeros(2, 16), p_gains=torch.full((16,), 40.),
+            d_gains=torch.ones(16), torque_limits=torch.full((16,), 30.))
+        state.dof_pos[:, wheels] = 100.
+        state.dof_vel[:, wheels] = 2.
+        state.d_gains[wheels] = 0.5
+        torques = ops['_compute_torques'](state, torch.ones(2, 16))
+        torch.testing.assert_close(torques[:, legs], torch.full((2, 12), 10.))
+        torch.testing.assert_close(torques[:, wheels], torch.full((2, 4), 4.))
+        for width, steps in [(57, 6), (250, 1)]:
+            obs = torch.ones(2, steps * width)
+            ops['_zero_wheel_position_slots'](state, obs, width)
+            self.assertTrue((obs.view(2, steps, width)[:, :, 9 + wheels] == 0).all())
+            self.assertEqual((obs == 0).sum().item(), 2 * steps * 4)
 
 
 if __name__ == '__main__':

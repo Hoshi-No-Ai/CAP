@@ -32,6 +32,8 @@ from .base.humanoid import Humanoid
 from .g1.g1_cap_config import (
     G1CAPCfg, G1CAPCfgPPO, G1CAPNominalCfg, G1CAPNominalCfgPPO,
 )
+from .go2w.go2w_cap import Go2WCAP
+from .go2w.go2w_cap_config import Go2WCAPCfg, Go2WCAPCfgPPO
 from legged_gym.utils.task_registry import task_registry
 
 task_registry.register("g1_cap", Humanoid, G1CAPCfg(), G1CAPCfgPPO())
@@ -39,3 +41,5 @@ task_registry.register("g1_cap", Humanoid, G1CAPCfg(), G1CAPCfgPPO())
 task_registry.register(
     "g1_cap_nominal", Humanoid, G1CAPNominalCfg(), G1CAPNominalCfgPPO(),
 )
+
+task_registry.register("go2w_cap", Go2WCAP, Go2WCAPCfg(), Go2WCAPCfgPPO())

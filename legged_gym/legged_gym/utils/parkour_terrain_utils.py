@@ -42,7 +42,8 @@ def parkour_gap_terrain(terrain,
                         pad_width=0.1,
                         pad_height=0.5,
                         flat=False,
-                        use_half_valid_width=False):
+                        use_half_valid_width=False,
+                        gap_size_is_opening=False):
     # Generate a sequence of gaps.
     mid_y = terrain.length // 2  # length is actually y width
 
@@ -58,6 +59,8 @@ def parkour_gap_terrain(terrain,
     terrain.height_field_raw[0:platform_len, :] = platform_height
 
     gap_size = round(gap_size / terrain.horizontal_scale)
+    if gap_size_is_opening and gap_size < 2:
+        raise ValueError("Gap opening must span at least two horizontal grid cells")
     dis_x_min = round(x_range[0] / terrain.horizontal_scale) + gap_size
     dis_x_max = round(x_range[1] / terrain.horizontal_scale) + gap_size
 
@@ -68,7 +71,13 @@ def parkour_gap_terrain(terrain,
         dis_x += rand_x
         rand_y = np.random.randint(dis_y_min, dis_y_max)
         if not flat:
-            terrain.height_field_raw[dis_x-gap_size//2 : dis_x+gap_size//2, :] = gap_depth
+            if gap_size_is_opening:
+                # Two top vertices separated by N cells enclose N - 1 lowered vertices.
+                gap_cells = gap_size - 1
+                gap_start = dis_x - gap_cells // 2
+                terrain.height_field_raw[gap_start:gap_start + gap_cells, :] = gap_depth
+            else:
+                terrain.height_field_raw[dis_x-gap_size//2 : dis_x+gap_size//2, :] = gap_depth
 
         # Set the regions outside the traversable corridor to gap depth.
         if use_half_valid_width:

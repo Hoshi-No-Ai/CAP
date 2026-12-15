@@ -13,6 +13,31 @@ The default configuration uses 4096 environments and 24 policy steps per
 rollout. Set --num_envs to change the environment count and --max_iterations
 to set the training duration.
 
+## Unitree Go2W
+
+Choose `--task=go2w_cap` for the wheeled quadruped in Isaac Gym. See
+[the task configuration](../legged_gym/legged_gym/envs/go2w/go2w_cap_config.py)
+for the controller, randomization, camera and reward settings.
+
+- The 16 actions follow the simulator's joint order. Leg actions offset the
+  default pose by 0.25 rad per unit. Wheel actions set angular velocity at
+  10 rad/s per unit. Wheel joints are identified by name.
+- The actor receives 57 values per step. Wheel angle slots are zero in both
+  actor and critic observations, including terminal observations. The critic
+  also receives base velocity, disturbance and 187 terrain heights for a total
+  of 250 values. The action standard deviation is learned without a lower
+  bound based on joint position limits.
+- A virtual depth camera sits 0.31 m forward and 0.09 m above the base origin.
+  Its downward pitch varies from 8 to 12 degrees. The stabilized target uses
+  a nominal 10-degree pitch. Both views use CAP's cropped mesh renderer.
+- The default 40-column curriculum assigns five columns each to upward and
+  downward steps. Step height increases from 0.10 to 0.80 m and the gap
+  opening from 0.15 to 0.90 m across the curriculum rows. These dimensions
+  describe the generated terrain before mesh simplification.
+
+The [Go2W URDF](../legged_gym/resources/robots/go2w_30_unitree/urdf/go2w.urdf)
+uses collision primitives for visualization. No pretrained weights are included.
+
 ## Paper terminology
 
 | Paper term | Implementation |

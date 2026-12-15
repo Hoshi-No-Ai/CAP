@@ -63,6 +63,20 @@ python legged_gym/legged_gym/scripts/train.py --task=g1_cap --headless \
 
 Logs and checkpoints are saved under `legged_gym/logs/cap_g1/`.
 
+### Unitree Go2W simulation
+
+The [Go2W task](docs/training.md#unitree-go2w) uses 12 leg position targets
+and four wheel velocity targets. Train and play it with the same CAP scripts.
+
+```bash
+python legged_gym/legged_gym/scripts/train.py --task=go2w_cap --headless \
+    --num_envs=4096 --max_iterations=20000 --seed=1 --run_name=cap_go2w
+python legged_gym/legged_gym/scripts/play.py --task=go2w_cap --load_run=-1 --checkpoint=-1
+```
+
+Use a Go2W checkpoint from `legged_gym/logs/cap_go2w/`. G1 checkpoints
+have different input and output dimensions.
+
 ### Nominal depth-noise training
 
 For controlled comparisons, use only the nominal depth-noise profile.
@@ -106,10 +120,10 @@ CAP/
 ├── assets/                  # Paper teaser and framework figure
 ├── legged_gym/
 │   ├── legged_gym/
-│   │   ├── envs/            # G1 CAP task, humanoid dynamics and depth corruption
+│   │   ├── envs/            # G1 and Go2W tasks, dynamics and depth corruption
 │   │   ├── scripts/         # Training, playback and model export
 │   │   └── utils/           # Terrain generation, configuration and export helpers
-│   └── resources/           # G1 URDF and meshes
+│   └── resources/           # G1 and Go2W robot descriptions
 ├── rsl_rl/rsl_rl/
 │   ├── modules/             # CAP actor-critic and proprioceptive VAE
 │   ├── algorithms/          # PPO and VAE updates
